@@ -1,0 +1,110 @@
+version: '3.8'
+
+services:
+  # 现有 MySQL（复用）
+  mysql:
+    image: mysql:8.0
+    container_name: gas-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: GasSales@2026
+      MYSQL_DATABASE: gas_sales
+    volumes:
+      - mysql_data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+    networks:
+      - uav-network
+    restart: always
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # 现有 Redis（复用）
+  redis:
+    image: redis:7-alpine
+    container_name: gas-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - uav-network
+    restart: always
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # RuoYi 后端服务
+  ruoyi-admin:
+    build:
+      context: ./ruoyi-admin
+      dockerfile: Dockerfile
+    container_name: ruoyi-admin
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - DB_HOST=gas-mysql
+      - REDIS_HOST=gas-redis
+      - AI_SERVICE_URL=http://uav-ai:8000
+    ports:
+      - "8080:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - uav-network
+    restart: always
+
+  # AI 检测服务（新增）
+  uav-ai:
+    build:
+      context: ./uav-ai-service
+      dockerfile: Dockerfile
+    container_name: uav-ai
+    environment:
+      - YOLO_MODEL_PATH=/models/yolov8m.pt
+      - QWEN_API_KEY=${QWENCODE_API_KEY}
+      - REDIS_HOST=gas-redis
+    volumes:
+      - ./models:/models
+    ports:
+      - "8000:8000"
+    depends_on:
+      - redis
+    networks:
+      - uav-network
+    restart: always
+    # 如有 GPU，取消以下注释
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+
+  # Nginx 前端
+  nginx:
+    image: nginx:alpine
+    container_name: uav-nginx
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./frontend/dist:/usr/share/nginx/html
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      - ruoyi-admin
+    networks:
+      - uav-network
+    restart: always
+
+networks:
+  uav-network:
+    driver: bridge
+
+volumes:
+  mysql_data:

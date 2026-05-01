@@ -1,0 +1,61 @@
+package com.ruoyi.uav.mapper;
+
+import java.util.List;
+import com.ruoyi.uav.domain.UavDevice;
+
+/**
+ * 无人机设备Mapper接口
+ * 
+ * @author ruoyi
+ * @date 2026-04-21
+ */
+public interface UavDeviceMapper 
+{
+    /**
+     * 查询无人机设备
+     * 
+     * @param deviceId 无人机设备ID
+     * @return 无人机设备
+     */
+    public UavDevice selectUavDeviceById(Long deviceId);
+
+    /**
+     * 查询无人机设备列表
+     * 
+     * @param uavDevice 无人机设备
+     * @return 无人机设备集合
+     */
+    public List<UavDevice> selectUavDeviceList(UavDevice uavDevice);
+
+    /**
+     * 新增无人机设备
+     * 
+     * @param uavDevice 无人机设备
+     * @return 结果
+     */
+    public int insertUavDevice(UavDevice uavDevice);
+
+    /**
+     * 修改无人机设备
+     * 
+     * @param uavDevice 无人机设备
+     * @return 结果
+     */
+    public int updateUavDevice(UavDevice uavDevice);
+
+    /**
+     * 删除无人机设备
+     * 
+     * @param deviceId 无人机设备ID
+     * @return 结果
+     */
+    public int deleteUavDeviceById(Long deviceId);
+
+    /**
+     * 批量删除无人机设备
+     * 
+     * @param deviceIds 需要删除的数据ID
+     * @return 结果
+     */
+    public int deleteUavDeviceByIds(Long[] deviceIds);
+}
